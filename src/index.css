@@ -1,1 +1,7 @@
 body { margin: 0; font-family: system-ui, sans-serif; }
+
+.result-table { border-collapse: collapse; margin: 16px; }
+.result-table th, .result-table td { border: 1px solid #555; padding: 8px 14px; text-align: left; }
+.result-table th { background: #2a2a2a; color: #fff; }
+.null { color: #888; font-style: italic; }
+.empty { margin: 16px; color: #888; }
