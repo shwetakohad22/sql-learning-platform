@@ -1,26 +1,11 @@
 // Ye file Web Worker mein chalti hai — React ya DOM yahan nahi hai.
 // PGlite yahan rehta hai, isliye heavy query se UI freeze nahi hoti.
 import { PGlite } from "@electric-sql/pglite";
-import type { DbSchema, QueryResult, WorkerRequest, WorkerResponse } from "../types";
+import type { DbSchema, WorkerRequest, WorkerResponse } from "../types";
+import { execToResult } from "./exec";
 
 let db: PGlite | null = null;
 const getDb = () => (db ??= new PGlite());
-
-async function exec(sql: string): Promise<QueryResult> {
-  const start = performance.now();
-  try {
-    const results = await getDb().exec(sql); // multi-statement; aakhri ka result
-    const last = results.at(-1);
-    return {
-      ok: true,
-      columns: last?.fields.map((f) => f.name) ?? [],
-      rows: (last?.rows ?? []) as Record<string, unknown>[],
-      ms: performance.now() - start,
-    };
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) };
-  }
-}
 
 async function readSchema(): Promise<DbSchema> {
   const res = await getDb().query<{ table_name: string; column_name: string }>(
@@ -37,7 +22,9 @@ const reply = (msg: WorkerResponse) => self.postMessage(msg);
 self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
   const req = e.data;
   if (req.type === "exec") {
-    reply({ id: req.id, type: "exec", result: await exec(req.sql) });
+    await getDb().waitReady; // boot ka time timeout mein nahi ginte
+    reply({ id: req.id, type: "started" });
+    reply({ id: req.id, type: "exec", result: await execToResult(getDb(), req.sql) });
   } else if (req.type === "schema") {
     reply({ id: req.id, type: "schema", schema: await readSchema() });
   } else {

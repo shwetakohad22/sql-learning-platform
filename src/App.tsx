@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
+import { setRestartHook } from "./db/db";
 import { seedStudent } from "./db/seed";
 import { useRoute } from "./router";
 import { Layout } from "./components/Layout";
 import { HomePage } from "./pages/HomePage";
 import { PlaygroundPage } from "./pages/PlaygroundPage";
 import { ComingSoonPage } from "./pages/ComingSoonPage";
+
+setRestartHook(seedStudent);
 
 export default function App() {
   const [ready, setReady] = useState(false);

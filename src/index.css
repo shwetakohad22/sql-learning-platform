@@ -25,3 +25,20 @@ body { margin: 0; font-family: system-ui, sans-serif; }
 .btn-row { display: flex; gap: 25px; }
 .stats { margin: 0 16px; color: #888; font-size: 14px; }
 .editor { padding: 0; overflow: hidden; }
+
+/* ---- Exercise panel ---- */
+.run-btn.secondary { background: #6b4fbb; }
+.exercise { margin: 14px 0; padding: 14px 16px; border: 1px solid #6b4fbb; border-radius: 10px; background: #f6f3fd; color: #222; }
+.exercise-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.prompt { font-size: 17px; margin: 10px 0 4px; }
+.badge { padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; color: #fff; background: #888; }
+.badge.easy { background: #2e9e5b; } .badge.medium { background: #d98a00; } .badge.hard { background: #c0321a; }
+.link-btn { margin-left: auto; background: none; border: 0; color: #336791; cursor: pointer; font-size: 14px; text-decoration: underline; }
+.hint { background: #fff8e1; padding: 6px 10px; border-radius: 6px; margin: 4px 0; }
+.verdict { margin-top: 10px; padding: 10px 14px; border-radius: 8px; }
+.verdict p { margin: 4px 0; }
+.verdict.ok { background: #e3f6ea; color: #14532d; }
+.verdict.bad { background: #fde8e3; color: #7a1d0d; }
+.diff { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+.diff .result-table { margin: 6px 0; }
+.solution { background: #1f2a36; color: #e6edf3; padding: 12px; border-radius: 8px; overflow-x: auto; }

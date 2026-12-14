@@ -1,0 +1,200 @@
+// Phase 2 ke sample templates. Naya template = bas ek aur object is list mein.
+// Placeholders: {T} {ID} {NAME} {CITY} {NUM} {CAT} {NULLCOL} {T2} {FK} {ITEM} {QTY} + apne params.
+import type { ExerciseTemplate } from "../../types";
+
+export const LEVEL1_TEMPLATES: ExerciseTemplate[] = [
+  {
+    id: "select-two-cols",
+    topic: "select",
+    difficulty: "easy",
+    kind: "query",
+    prompt: "`{T}` table se sirf `{NAME}` aur `{CITY}` columns dikhao.",
+    reference: "SELECT {NAME}, {CITY} FROM {T}",
+    alternative: "SELECT {T}.{NAME}, {T}.{CITY} FROM {T}",
+    hints: [
+      "Poori table nahi chahiye, sirf do columns.",
+      "SELECT ke baad columns ke naam comma se alag karke likho.",
+      "SELECT {NAME}, {CITY} FROM ...",
+    ],
+  },
+  {
+    id: "where-num-gt",
+    topic: "where",
+    difficulty: "easy",
+    kind: "query",
+    prompt: "`{T}` mein se un rows ka `{NAME}` dikhao jinka `{NUM}` {n} se zyada hai.",
+    params: { n: { type: "percentile", min: 0.3, max: 0.7 } },
+    reference: "SELECT {NAME} FROM {T} WHERE {NUM} > {n}",
+    alternative: "SELECT {NAME} FROM {T} WHERE NOT ({NUM} <= {n})",
+    hints: [
+      "Rows ko filter karne ke liye WHERE use hota hai.",
+      "'Zyada' ka matlab > (>= nahi, kyunki barabar wali row nahi chahiye).",
+      "SELECT {NAME} FROM {T} WHERE {NUM} > {n}",
+    ],
+  },
+  {
+    id: "where-eq-text",
+    topic: "where",
+    difficulty: "easy",
+    kind: "query",
+    prompt: "`{T}` se `{NAME}` aur `{NUM}` dikhao, sirf unke liye jinka `{CITY}` '{city}' hai.",
+    params: { city: { type: "value", column: "CITY" } },
+    reference: "SELECT {NAME}, {NUM} FROM {T} WHERE {CITY} = '{city}'",
+    alternative: "SELECT {NAME}, {NUM} FROM {T} WHERE {CITY} IN ('{city}')",
+    hints: [
+      "Text ki value single quotes ' ' mein likhte hain.",
+      "Barabar ke liye = use karo (== nahi).",
+      "... WHERE {CITY} = '{city}'",
+    ],
+  },
+  {
+    id: "where-and",
+    topic: "where",
+    difficulty: "medium",
+    kind: "query",
+    prompt: "`{T}` mein `{CITY}` '{city}' ho AUR `{NUM}` kam se kam {n} ho — unka `{NAME}` aur `{NUM}` dikhao.",
+    params: {
+      city: { type: "value", column: "CITY" },
+      n: { type: "percentile", min: 0.1, max: 0.4 },
+    },
+    reference: "SELECT {NAME}, {NUM} FROM {T} WHERE {CITY} = '{city}' AND {NUM} >= {n}",
+    hints: [
+      "Do conditions ek saath chahiye — dono sach honi chahiye.",
+      "Conditions ko AND se jodo. 'Kam se kam' = >=",
+      "... WHERE {CITY} = '{city}' AND {NUM} >= {n}",
+    ],
+  },
+  {
+    id: "where-or-two-cats",
+    topic: "where",
+    difficulty: "medium",
+    kind: "query",
+    prompt: "`{T}` se `{NAME}` dikhao jinka `{CAT}` '{c1}' ya '{c2}' hai.",
+    params: {
+      c1: { type: "value", column: "CAT" },
+      c2: { type: "value", column: "CAT", different: "c1" },
+    },
+    reference: "SELECT {NAME} FROM {T} WHERE {CAT} IN ('{c1}', '{c2}')",
+    alternative: "SELECT {NAME} FROM {T} WHERE {CAT} = '{c1}' OR {CAT} = '{c2}'",
+    hints: [
+      "Ek column ki do alag values mein se koi bhi chalegi.",
+      "OR use kar sakte ho, ya IN (...) jo chhota padta hai.",
+      "... WHERE {CAT} IN ('{c1}', '{c2}')",
+    ],
+  },
+  {
+    id: "null-is-null",
+    topic: "null",
+    difficulty: "easy",
+    kind: "query",
+    prompt: "`{T}` mein un rows ka `{NAME}` dikhao jinka `{NULLCOL}` khaali (NULL) hai.",
+    reference: "SELECT {NAME} FROM {T} WHERE {NULLCOL} IS NULL",
+    alternative: "SELECT {NAME} FROM {T} WHERE NOT ({NULLCOL} IS NOT NULL)",
+    hints: [
+      "NULL ka matlab 'pata nahi' — ye kisi value ke barabar nahi hota.",
+      "`= NULL` kabhi kaam nahi karta. Kuch aur likhna padta hai.",
+      "... WHERE {NULLCOL} IS NULL",
+    ],
+  },
+  {
+    id: "like-prefix",
+    topic: "like",
+    difficulty: "easy",
+    kind: "query",
+    prompt: "`{T}` se `{NAME}` dikhao jo '{letter}' akshar se shuru hota hai.",
+    params: { letter: { type: "firstLetter" } },
+    reference: "SELECT {NAME} FROM {T} WHERE {NAME} LIKE '{letter}%'",
+    alternative: "SELECT {NAME} FROM {T} WHERE LEFT({NAME}, 1) = '{letter}'",
+    hints: [
+      "Pattern matching ke liye LIKE use hota hai.",
+      "% ka matlab 'kuch bhi, kitne bhi characters'.",
+      "... WHERE {NAME} LIKE '{letter}%'",
+    ],
+  },
+  {
+    id: "order-top-k",
+    topic: "order",
+    difficulty: "medium",
+    kind: "query",
+    ordered: true,
+    prompt:
+      "`{T}` mein se sabse zyada `{NUM}` wale {k} rows ke `{NAME}` aur `{NUM}` dikhao (bade se chhota). Agar `{NUM}` barabar ho to chhota `{ID}` pehle.",
+    params: { k: { type: "int", min: 3, max: 5 } },
+    reference: "SELECT {NAME}, {NUM} FROM {T} ORDER BY {NUM} DESC, {ID} ASC LIMIT {k}",
+    hints: [
+      "Sort karne ke liye ORDER BY, aur rows kam karne ke liye LIMIT.",
+      "Bade se chhota = DESC. Tie-break ke liye doosra column bhi ORDER BY mein likho.",
+      "... ORDER BY {NUM} DESC, {ID} ASC LIMIT {k}",
+    ],
+  },
+  {
+    id: "dml-update-bump",
+    topic: "update",
+    difficulty: "medium",
+    kind: "dml",
+    prompt: "`{T}` mein jinka `{CAT}` '{cat}' hai, un sab ka `{NUM}` {d} se badha do.",
+    params: {
+      cat: { type: "value", column: "CAT" },
+      d: { type: "int", min: 5, max: 50 },
+    },
+    compareTables: ["{T}"],
+    reference: "UPDATE {T} SET {NUM} = {NUM} + {d} WHERE {CAT} = '{cat}'",
+    hints: [
+      "Existing rows badalne ke liye UPDATE use hota hai.",
+      "SET se naya value, WHERE se sirf wahi rows jo badalni hain. WHERE bhoole to sab rows badal jayengi!",
+      "UPDATE {T} SET {NUM} = {NUM} + {d} WHERE {CAT} = '{cat}'",
+    ],
+  },
+  {
+    id: "ddl-create-table",
+    topic: "create-table",
+    difficulty: "medium",
+    kind: "ddl",
+    noData: true,
+    prompt:
+      "Ek nayi table `{tbl}` banao: `id` (integer, primary key), `title` (text, khaali nahi ho sakta), `price` (integer).",
+    params: { tbl: { type: "choice", options: ["books", "gadgets", "tickets", "courses"] } },
+    reference: "CREATE TABLE {tbl} (id integer PRIMARY KEY, title text NOT NULL, price integer)",
+    alternative: "CREATE TABLE {tbl} (id int, title text NOT NULL, price int, PRIMARY KEY (id))",
+    ddl: {
+      table: "{tbl}",
+      columns: [
+        { name: "id", type: "integer" },
+        { name: "title", type: "text", nullable: false },
+        { name: "price", type: "integer", nullable: true },
+      ],
+      primaryKey: ["id"],
+      tests: [
+        { sql: "INSERT INTO {tbl} (id, title, price) VALUES (1, 'a', 10)", shouldFail: false },
+        { sql: "INSERT INTO {tbl} (id, title, price) VALUES (2, NULL, 10)", shouldFail: true },
+        { sql: "INSERT INTO {tbl} (id, title, price) VALUES (1, 'dup', 5)", shouldFail: true },
+      ],
+    },
+    hints: [
+      "CREATE TABLE naam (column type constraints, ...)",
+      "Primary key: PRIMARY KEY. 'Khaali nahi' ke liye NOT NULL.",
+      "CREATE TABLE {tbl} (id integer PRIMARY KEY, title text NOT NULL, price integer)",
+    ],
+  },
+  {
+    id: "index-on-column",
+    topic: "index",
+    difficulty: "medium",
+    kind: "index",
+    prompt: "`{T}` mein `{CITY}` se baar baar search hota hai. Is column par ek index banao, taaki search tez ho.",
+    params: { city: { type: "value", column: "CITY" } },
+    reference: "CREATE INDEX idx_{T}_{CITY} ON {T} ({CITY})",
+    index: {
+      table: "{T}",
+      columns: ["{CITY}"],
+      explainSql: "SELECT * FROM {T} WHERE {CITY} = '{city}'",
+    },
+    hints: [
+      "Index ek 'fehrist' hai jo search tez karti hai.",
+      "CREATE INDEX naam ON table (column)",
+      "CREATE INDEX idx_{T}_{CITY} ON {T} ({CITY})",
+    ],
+  },
+];
+
+export const ALL_TEMPLATES: ExerciseTemplate[] = [...LEVEL1_TEMPLATES];
