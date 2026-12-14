@@ -1,22 +1,28 @@
 import { useEffect, useState } from "react";
-import { runSql } from "./db/db";
 import { seedStudent } from "./db/seed";
-import type { QueryResult } from "./types";
-import { ResultTable } from "./components/ResultTable";
+import { useRoute } from "./router";
+import { Layout } from "./components/Layout";
+import { HomePage } from "./pages/HomePage";
+import { PlaygroundPage } from "./pages/PlaygroundPage";
+import { ComingSoonPage } from "./pages/ComingSoonPage";
 
 export default function App() {
-  const [result, setResult] = useState<QueryResult | null>(null);
+  const [ready, setReady] = useState(false);
+  const route = useRoute();
 
   useEffect(() => {
-    (async () => {
-      await seedStudent();
-      setResult(
-        await runSql(`SELECT s.name, e.course FROM students s LEFT JOIN enrollments e ON s.id = e.student_id`),
-      );
-    })();
+    seedStudent().then(() => setReady(true));
   }, []);
 
-  if (!result) return <p>Postgres boot ho raha hai…</p>;
-  if (!result.ok) return <p style={{ color: "red" }}>{result.error}</p>;
-  return <ResultTable columns={result.columns} rows={result.rows} />;
+  if (!ready) return <p className="boot">Postgres boot ho raha hai…</p>;
+
+  return (
+    <Layout route={route}>
+      {route === "home" && <HomePage />}
+      {route === "learn" && <ComingSoonPage title="Learn" phase={3} />}
+      {route === "playground" && <PlaygroundPage />}
+      {route === "projects" && <ComingSoonPage title="Projects" phase={6} />}
+      {route === "arena" && <ComingSoonPage title="Arena" phase={5} />}
+    </Layout>
+  );
 }

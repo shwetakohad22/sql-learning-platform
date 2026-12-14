@@ -1,28 +1,42 @@
-import { PGlite } from '@electric-sql/pglite'
-import type { QueryResult } from '../types'
+// Main-thread client: Worker ko message bhejta hai, Promise wapas deta hai.
+import type { DbSchema, QueryResult, WorkerRequest, WorkerResponse } from "../types";
 
-let db: PGlite | null = null
+let worker: Worker | null = null;
+let nextId = 1;
+const pending = new Map<number, (res: WorkerResponse) => void>();
 
-export function getDb(): PGlite {
-  if (!db) db = new PGlite()          // singleton: poori app mein ek hi instance
-  return db
+function getWorker(): Worker {
+  if (!worker) {
+    worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = (e: MessageEvent<WorkerResponse>) => {
+      pending.get(e.data.id)?.(e.data);
+      pending.delete(e.data.id);
+    };
+  }
+  return worker;
+}
+
+// Distributive Omit: union ke har variant se "id" hatata hai
+type NoId<T> = T extends unknown ? Omit<T, "id"> : never;
+
+function call<T extends WorkerResponse["type"]>(
+  req: NoId<WorkerRequest>,
+): Promise<Extract<WorkerResponse, { type: T }>> {
+  return new Promise((resolve) => {
+    const id = nextId++;
+    pending.set(id, resolve as (res: WorkerResponse) => void);
+    getWorker().postMessage({ ...req, id });
+  });
 }
 
 export async function runSql(sql: string): Promise<QueryResult> {
-  try {
-    const results = await getDb().exec(sql)   // multi-statement support
-    const last = results.at(-1)               // result aakhri statement ka dikhayenge
-    return {
-      ok: true,
-      columns: last?.fields.map(f => f.name) ?? [],
-      rows: (last?.rows ?? []) as Record<string, unknown>[],
-    }
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) }
-  }
+  return (await call<"exec">({ type: "exec", sql })).result;
 }
 
-export async function resetDb() {
-  await db?.close()
-  db = null
+export async function getSchema(): Promise<DbSchema> {
+  return (await call<"schema">({ type: "schema" })).schema;
+}
+
+export async function resetDb(): Promise<void> {
+  await call<"reset">({ type: "reset" });
 }
